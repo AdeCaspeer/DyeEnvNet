@@ -200,3 +200,14 @@ def test_kernel_branch_and_orthogonal_mse_identity() -> None:
     dec = paired_solvent_decomposition([498.0, 484.0, 475.0, 505.0], [501.0, 481.0, 479.0, 510.0])
     assert dec["total_mse"] == pytest.approx(dec["mean_term"] + dec["response_term"], abs=1e-12)
     assert dec["pair_mse"] == pytest.approx((2.0 * 4.0 / 3.0) * dec["response_term"], abs=1e-12)
+
+
+def test_bundled_reproduction_assets() -> None:
+    from evaluate import verify_bundled_artifacts
+
+    report = verify_bundled_artifacts(REPO_ROOT)
+    assert report["pretrained_checkpoints_verified"] == 3
+    assert report["pretraining_corpus_molecules"] == 19990
+    assert report["empirical_solvents"] == 49
+    assert report["outer_splits"] == 60
+    assert report["inner_validation_splits"] == 180

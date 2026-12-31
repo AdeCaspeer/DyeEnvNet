@@ -155,7 +155,12 @@ def run_pretraining(
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--smiles", type=Path, required=True, help="Path to deduplicated ChEMBL 29 SMILES file")
+    parser.add_argument(
+        "--smiles",
+        type=Path,
+        default=Path(__file__).resolve().parent / "data/chembl29_dedup_19990.smi",
+        help="Path to deduplicated ChEMBL 29 SMILES file",
+    )
     parser.add_argument("--output-dir", type=Path, default=Path("checkpoints/pretrained"))
     parser.add_argument("--seeds", type=int, nargs="+", default=list(DEFAULT_SEEDS))
     parser.add_argument("--epochs", type=int, default=30)

@@ -1,15 +1,15 @@
-# Benchmark Splits, Solvent Constants, and Summary Tables
+# Benchmark Splits, Pretraining Corpus, and Solvent Constants
 
-This directory contains the curated 49-solvent empirical constant table, exact
-outer/inner split metadata, and summary tables for all 11 photophysical
-regression benchmarks evaluated in the DyeEnvNet study.
+This directory contains the deduplicated 19,990-molecule ChEMBL 29 pretraining
+corpus, the curated 49-solvent empirical constant table, and exact outer/inner
+split indices for all 11 photophysical regression benchmarks evaluated in the
+DyeEnvNet study.
 
-## Upstream Raw Data
+## Upstream Raw Benchmark Data
 
 Download `SC-FH.zip` from He's Zenodo archive:
 
 - **Upstream Raw Benchmark DOI**: [10.5281/zenodo.22042307](https://doi.org/10.5281/zenodo.22042307)
-- **DyeEnvNet Companion Supplementary Data DOI**: [10.5281/zenodo.25825371](https://doi.org/10.5281/zenodo.25825371) ([https://zenodo.org/records/25825371](https://zenodo.org/records/25825371)) — hosts `outer_predictions.csv.gz` (210,996 outer-test prediction rows), `chembl29_dedup_19990.smi`, and `DyeEnvNet_results.xlsx`.
 
 Each raw tab-separated file under `SC-FH/data/raw/` is zero-indexed after
 removing empty lines:
@@ -28,6 +28,13 @@ removing empty lines:
 | `cfplqy` | ChemFluor | PLQY (0--1) | `jcim_plqy.txt` | 3,090 | 10-fold CV (seed 10) | 3,090 |
 | `smfluo` | SMFluo1 | Absorption (nm) | `smf_absorption.txt` | 1,181 | Sequential 80:20 | 237 |
 
+## Deduplicated ChEMBL 29 Pretraining Corpus (`chembl29_dedup_19990.smi`)
+
+`chembl29_dedup_19990.smi` contains the 19,990 valid neutral organic SMILES
+retained from the upstream 20,000-molecule ChEMBL 29 subset after RDKit parsing
+and exact canonical-SMILES deduplication against all 11 downstream benchmarks
+(10 overlapping molecules excluded; zero benchmark overlap).
+
 ## Five Empirical Solvent Constants (`solvent_constants.csv`)
 
 `solvent_constants.csv` compiles static dielectric constant
@@ -40,9 +47,19 @@ target. For `N-Methylformamide` and `Tert-pentanol`, homologue acidity/basicity
 values (`N,N-Dimethylformamide` and `Tert-butanol`, respectively) are marked in
 the `note` column (`homologue_SA_SB_proxy`). Missing constants for media outside
 the 49-solvent table are imputed strictly within each fitting split by ridge
-regression (`Eq. S1`).
+regression.
 
-## Verification
+## Split Metadata (`splits/`)
+
+- `split_counts.csv`: outer training, 90% inner fitting, 10% inner validation,
+  and outer test record counts across all 60 outer splits.
+- `invalid_rows.csv`: zero-based indices (`6341`, `11996`, `16665`) of the
+  three `0.0 nm` placeholder records removed from `JCIM_Abs` after fold
+  assignment.
+- `validation_rows.csv.gz`: exact zero-based row indices of all 180 inner 10%
+  validation splits (`60 outer splits x 3 seeds`).
+
+## Integrity Verification
 
 Run from the repository root:
 
