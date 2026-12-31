@@ -34,11 +34,11 @@ def main() -> None:
         ("CCN(CC)c1ccc2c(c1)oc(=O)c(-c1nc3ccccc3[nH]1)c2", "CO", 506.0),
         ("CCN(CC)c1ccc2cc3ccc(=O)cc3oc2c1", "CC#N", 620.0),
         ("CCN(CC)c1ccc2cc3ccc(=O)cc3oc2c1", "CO", 636.0),
-        ("Oc1ccc2c(c1)-c1nc3c4ccccc4c4ccccc4c3n1-c1ccccc1-2", "CC#N", 498.0),
-        ("O=c1c2ccccc2-c2ccc3c(-c4ccccc4)c(-c4ccccc4)c(-c4ccccc4)cc3c12", "CC#N", 498.0),
+        ("Oc1c(-c2nc3c4ccc(-c5ccccc5)cc4c4cc(-c5ccccc5)ccc4c3[nH]2)ccc2c1c1ccccc1n2-c1ccccc1", "CC#N", 498.0),
+        ("O=C1c2ccccc2-c2c(-c3ccccc3)c(-c3ccccc3)c(-c3ccccc3)c3cccc1c23", "CC#N", 498.0),
         # Query records in methanol:
-        ("Oc1ccc2c(c1)-c1nc3c4ccccc4c4ccccc4c3n1-c1ccccc1-2", "CO", 484.0),
-        ("O=c1c2ccccc2-c2ccc3c(-c4ccccc4)c(-c4ccccc4)c(-c4ccccc4)cc3c12", "CO", 521.0),
+        ("Oc1c(-c2nc3c4ccc(-c5ccccc5)cc4c4cc(-c5ccccc5)ccc4c3[nH]2)ccc2c1c1ccccc1n2-c1ccccc1", "CO", 484.0),
+        ("O=C1c2ccccc2-c2c(-c3ccccc3)c(-c3ccccc3)c(-c3ccccc3)c3cccc1c23", "CO", 521.0),
     ]
 
     dyes = [r[0] for r in records]

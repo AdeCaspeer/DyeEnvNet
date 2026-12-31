@@ -35,6 +35,7 @@ from dyeenvnet import (
     impute_and_transform_media,
     load_pretrained_gine_checkpoint,
     load_solvent_constant_table,
+    lookup_solvent_constants,
     neural_task_loss,
 )
 
@@ -97,13 +98,13 @@ def build_feature_tables(
     pretrained_ckpt: Optional[Path],
     device: torch.device,
 ) -> Tuple[dict, dict, np.ndarray, np.ndarray, np.ndarray, np.ndarray, Optional[np.ndarray]]:
-    u_dyes = list(dict.fromkeys(dyes))
-    u_media = list(dict.fromkeys(media))
+    u_dyes = sorted(set(dyes))
+    u_media = sorted(set(media))
     d_map = {s: i for i, s in enumerate(u_dyes)}
     s_map = {s: i for i, s in enumerate(u_media)}
 
     d_reps = [extract_dye_representations(s) for s in u_dyes]
-    m_reps = [extract_medium_representations(s, solvent_constants.get(canonical_smiles(s))) for s in u_media]
+    m_reps = [extract_medium_representations(s, lookup_solvent_constants(s, solvent_constants)) for s in u_media]
 
     dye_table = {
         "smiles": u_dyes,

@@ -22,6 +22,7 @@ from dyeenvnet import (
     impute_and_transform_media,
     load_pretrained_gine_checkpoint,
     load_solvent_constant_table,
+    log_count_tanimoto_matrix,
     make_psd_phase_matrices,
     neural_task_loss,
     paired_solvent_decomposition,
@@ -54,6 +55,80 @@ def test_descriptor_dimensions_and_phase_rules() -> None:
 
     assert classify_phase(dye, "CC#N") == (0, 0.0)
     assert classify_phase(dye, dye) == (1, 1.0)
+    host_poly = "CCCCCCCCCCCCCCCCCCCCCCCCC"
+    assert classify_phase(dye, host_poly) == (2, 0.0)
+
+
+def test_weighted_minmax_count_tanimoto_and_no_inter_grid() -> None:
+    import math
+
+    # Exact step-expanded MinMax check: single bit with counts 1 vs 2 -> log(2) / log(3)
+    sim_12 = log_count_tanimoto_matrix([{1: math.log1p(1)}, {1: math.log1p(2)}])
+    assert sim_12.shape == (2, 2)
+    assert sim_12[0, 0] == pytest.approx(1.0, abs=1e-12)
+    assert sim_12[1, 1] == pytest.approx(1.0, abs=1e-12)
+    assert sim_12[0, 1] == pytest.approx(math.log(2.0) / math.log(3.0), abs=1e-12)
+
+    # Representative reversed-shift emitter pair (CHPPhI vs 1,2,3-triphenylbenzanthrone)
+    chpphi = extract_dye_representations("Oc1c(-c2nc3c4ccc(-c5ccccc5)cc4c4cc(-c5ccccc5)ccc4c3[nH]2)ccc2c1c1ccccc1n2-c1ccccc1")["chiral_log_counts"]
+    tpba = extract_dye_representations("O=C1c2ccccc2-c2c(-c3ccccc3)c(-c3ccccc3)c(-c3ccccc3)c3cccc1c23")["chiral_log_counts"]
+    sim_pair = log_count_tanimoto_matrix([chpphi, tpba])
+    common = sum(min(chpphi[k], tpba[k]) for k in chpphi.keys() & tpba.keys())
+    union = sum(chpphi.values()) + sum(tpba.values()) - common
+    assert sim_pair[0, 1] == pytest.approx(common / union, abs=1e-12)
+    assert sim_pair[0, 1] == pytest.approx(0.2941626, abs=1e-6)
+
+    # Verify w_x = 0 ablation preserves the original (w_s, w_sol) grid with and without neat-solid kernel S
+    solv_tab = load_solvent_constant_table(REPO_ROOT / "data/solvent_constants.csv")
+    dyes = [
+        "O=c1ccc2cc(O)ccc2o1",
+        "CN(C)c1ccc(C=O)cc1",
+        "CCN(CC)c1ccc2cc3ccc(=O)cc3oc2c1",
+        "c1ccc2c(c1)ccc1ccccc12",
+        "Oc1ccc2c(c1)-c1nc3c4ccccc4c4ccccc4c3n1-c1ccccc1-2",
+    ]
+    media = ["CC#N", "CO", *dyes]
+    d_reps = [extract_dye_representations(s) for s in dyes]
+    m_reps = [extract_medium_representations(s, solv_tab.get(s)) for s in media]
+    d_tab = {
+        "d12": np.stack([r["d12"] for r in d_reps]),
+        "phys57": np.stack([r["phys57"] for r in d_reps]),
+        "chiral_log_counts": [r["chiral_log_counts"] for r in d_reps],
+        "inchikey14": [r["inchikey14"] for r in d_reps],
+    }
+    m_tab = {
+        "s12": np.stack([r["s12"] for r in m_reps]),
+        "rd15": np.stack([r["rd15"] for r in m_reps]),
+        "mg128": np.stack([r["mg128"] for r in m_reps]),
+        "k_fp2048": np.stack([r["k_fp2048"] for r in m_reps]),
+        "protic": np.asarray([r["protic"] for r in m_reps]),
+        "emp5": np.stack([r["emp5"] for r in m_reps]),
+    }
+
+    # Case A: Solution-only (< 5 neat-solid fit records) -> w_x == 0, w_s in {0.15, 0.25, 0.50}, w_sol == 0
+    kb_no_inter = DyeEnvKernelBranch(prop="emi", smiles_only=False, use_interaction_kernel=False, use_pretrained_gine=False)
+    did_sol = np.array([0, 0, 1, 1, 2, 2, 3, 4])
+    sid_sol = np.array([0, 1, 0, 1, 0, 1, 0, 1])
+    y_sol = np.array([440.0, 455.0, 410.0, 425.0, 620.0, 636.0, 380.0, 484.0])
+    _, meta_sol = kb_no_inter.fit_predict(
+        d_tab, m_tab, did_sol, sid_sol,
+        np.zeros(len(did_sol), dtype=np.int64), np.zeros(len(did_sol), dtype=np.float64),
+        y_sol[:6], n_fit=6,
+    )
+    assert meta_sol["w_x"] == 0.0
+    assert (meta_sol["w_s"], meta_sol["w_sol"]) in {(0.25, 0.0), (0.15, 0.0), (0.50, 0.0)}
+
+    # Case B: >= 5 neat-solid fit records -> w_x == 0, (w_s, w_sol) in {(0.25, 0.40), (0.15, 0.60), (0.50, 0.20)}
+    did_mix = np.array([0, 1, 2, 3, 4, 0, 1, 2, 3, 4])
+    sid_mix = np.array([2, 3, 4, 5, 6, 0, 1, 0, 1, 0])
+    ph_mix = np.array([1, 1, 1, 1, 1, 0, 0, 0, 0, 0], dtype=np.int64)
+    ns_mix = (ph_mix == 1).astype(np.float64)
+    y_mix = np.array([470.0, 435.0, 650.0, 395.0, 510.0, 440.0, 410.0, 620.0, 380.0, 498.0])
+    _, meta_mix = kb_no_inter.fit_predict(
+        d_tab, m_tab, did_mix, sid_mix, ph_mix, ns_mix, y_mix[:8], n_fit=8
+    )
+    assert meta_mix["w_x"] == 0.0
+    assert (meta_mix["w_s"], meta_mix["w_sol"]) in {(0.25, 0.40), (0.15, 0.60), (0.50, 0.20)}
 
 
 def test_train_only_ridge_imputation_invariance() -> None:

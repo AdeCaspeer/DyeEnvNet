@@ -198,9 +198,10 @@ def bemis_murcko_scaffold(smiles: str) -> str:
     best = Chem.Mol(best)
     Chem.RemoveStereochemistry(best)
     try:
-        return MurckoScaffold.MurckoScaffoldSmiles(mol=best, includeChirality=False)
+        scaf = MurckoScaffold.MurckoScaffoldSmiles(mol=best, includeChirality=False)
+        return scaf if scaf else f"acyclic:{largest_fragment_inchikey14(smiles)}"
     except Exception:
-        return Chem.MolToSmiles(best, canonical=True)
+        return f"acyclic:{largest_fragment_inchikey14(smiles)}"
 
 
 def classify_phase(dye_smiles: str, medium_smiles: str) -> Tuple[int, float]:
@@ -566,10 +567,23 @@ def load_solvent_constant_table(csv_path: Path) -> Dict[str, np.ndarray]:
     table: Dict[str, np.ndarray] = {}
     with Path(csv_path).open("r", encoding="utf-8", newline="") as stream:
         for row in csv.DictReader(stream):
-            smi = canonical_smiles(row["canonical_solvent_smiles"])
+            mol, _ = parse_mol_compat(row["canonical_solvent_smiles"])
             vals = np.asarray([float(row[c]) for c in req], dtype=np.float64)
-            table[smi] = vals
+            table[Chem.MolToSmiles(mol, isomericSmiles=True, canonical=True)] = vals
+            table.setdefault(Chem.MolToSmiles(mol, isomericSmiles=False, canonical=True), vals)
     return table
+
+
+def lookup_solvent_constants(smiles: str, solvent_table: Dict[str, np.ndarray]) -> Optional[np.ndarray]:
+    """Match medium SMILES against empirical solvent constants (isomeric first, then plain canonical)."""
+    if not solvent_table:
+        return None
+    mol, _ = parse_mol_compat(smiles)
+    iso = Chem.MolToSmiles(mol, isomericSmiles=True, canonical=True)
+    if iso in solvent_table:
+        return solvent_table[iso]
+    plain = Chem.MolToSmiles(mol, isomericSmiles=False, canonical=True)
+    return solvent_table.get(plain)
 
 
 def impute_and_transform_media(
@@ -924,23 +938,53 @@ def rbf_cosine_kernel(feat: np.ndarray, u_tr: np.ndarray) -> Tuple[np.ndarray, n
 
 
 def log_count_tanimoto_matrix(count_dicts: Sequence[Dict[int, float]]) -> np.ndarray:
-    rows, cols, vals = [], [], []
-    max_col = 0
+    """Weighted MinMax Tanimoto kernel on log-count dictionaries w_{dm} = log(1 + c_{dm})."""
+    n = len(count_dicts)
+    if n == 0:
+        return np.empty((0, 0), dtype=np.float64)
+    levels_by_bit: Dict[int, set] = {}
+    for d in count_dicts:
+        for k, v in d.items():
+            fv = float(v)
+            if fv > 0.0:
+                levels_by_bit.setdefault(int(k), set()).add(fv)
+    if not levels_by_bit:
+        return np.eye(n, dtype=np.float64)
+    bit_ladders: Dict[int, Tuple[List[float], List[int], List[float]]] = {}
+    n_cols = 0
+    for k, lv_set in levels_by_bit.items():
+        lvs = sorted(lv_set)
+        col_ids = list(range(n_cols, n_cols + len(lvs)))
+        n_cols += len(lvs)
+        prev = 0.0
+        sq_diffs: List[float] = []
+        for lv in lvs:
+            sq_diffs.append(float(np.sqrt(max(lv - prev, 0.0))))
+            prev = lv
+        bit_ladders[k] = (lvs, col_ids, sq_diffs)
+    rows: List[int] = []
+    cols: List[int] = []
+    vals: List[float] = []
     for i, d in enumerate(count_dicts):
         for k, v in d.items():
-            rows.append(i)
-            cols.append(k)
-            vals.append(v)
-            if k + 1 > max_col:
-                max_col = k + 1
-    n = len(count_dicts)
-    if max_col == 0:
-        return np.eye(n, dtype=np.float64)
-    mat = sparse.csr_matrix((vals, (rows, cols)), shape=(n, max_col), dtype=np.float64)
+            fv = float(v)
+            if fv <= 0.0:
+                continue
+            lvs, col_ids, sq_diffs = bit_ladders[int(k)]
+            for lv, cid, sq in zip(lvs, col_ids, sq_diffs):
+                if lv <= fv:
+                    rows.append(i)
+                    cols.append(cid)
+                    vals.append(sq)
+                else:
+                    break
+    mat = sparse.csr_matrix((vals, (rows, cols)), shape=(n, max(n_cols, 1)), dtype=np.float64)
     dot = (mat @ mat.T).toarray()
-    diag = np.diag(dot)
+    diag = np.asarray(mat.multiply(mat).sum(axis=1)).reshape(-1)
     den = diag[:, None] + diag[None, :] - dot
-    return np.where(den > 1e-12, dot / np.maximum(den, 1e-12), 1.0)
+    out = np.where(den > 1e-12, dot / np.maximum(den, 1e-12), 1.0)
+    np.fill_diagonal(out, 1.0)
+    return out
 
 
 def binary_tanimoto_matrix(fp_mat: np.ndarray) -> np.ndarray:
@@ -1118,11 +1162,10 @@ class DyeEnvKernelBranch:
         r_fold = np.arange(len(tune_idx)) % 3
         gloo_w = 0.75 if self.is_spec else 0.65
 
-        weight_candidates = (
-            [(ws, 0.0, 0.0) for ws in (0.15, 0.35, 0.70)]
-            if not self.use_interaction_kernel
-            else [(ws, wx, (0.0 if s_centered is None else wsol)) for ws, wx, wsol in self.WEIGHT_GRID]
-        )
+        weight_candidates = [
+            (ws, (wx if self.use_interaction_kernel else 0.0), (0.0 if s_centered is None else wsol))
+            for ws, wx, wsol in self.WEIGHT_GRID
+        ]
 
         U_all = u_centered[np.ix_(sp_code, sp_code)]
         M_rec = m_comp[np.ix_(ph, ph)]
@@ -1130,14 +1173,17 @@ class DyeEnvKernelBranch:
         Z_prior = (prior_gamma / 5.0) * (Z @ Z.T) + 64.0
 
         best_score = float("inf")
-        best_cfg = (0.0, 0.0, weight_candidates[0][0], weight_candidates[0][1], weight_candidates[0][2], 0.10)
+        best_cfg = (eta_grid[0][0], eta_grid[0][1], weight_candidates[0][0], weight_candidates[0][1], weight_candidates[0][2], 0.10)
 
         y_tune_th = torch.as_tensor(y_work[tune_idx], dtype=torch.float64, device=device)
+        d_candidates = []
         for em, ea in eta_grid:
             kd_mod = kd_2d if k_h is None else (kd_2d * (1.0 + em * k_h) + ea * k_h) / (1.0 + em + ea)
             D_u = center_unique_by_train_weights(kd_mod, did, n_fit)
-            D_all = D_u[np.ix_(did, did)]
-            for ws, wx, wsol in weight_candidates:
+            d_candidates.append((em, ea, D_u[np.ix_(did, did)]))
+
+        for ws, wx, wsol in weight_candidates:
+            for em, ea, D_all in d_candidates:
                 K0_tr = D_all[:n_fit, :n_fit] + ws * U_all[:n_fit, :n_fit]
                 if wx > 0.0:
                     K0_tr = K0_tr + wx * (D_all[:n_fit, :n_fit] * U_all[:n_fit, :n_fit] * M_rec[:n_fit, :n_fit])
