@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "dyeenvnet"
+version = "1.0.0"
+description = "Dual-branch within-record neural interaction and cross-record product-kernel modeling for photophysical property prediction"
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "MIT"}
+dependencies = [
+    "numpy>=1.26",
+    "scipy>=1.11",
+    "torch>=2.2",
+    "rdkit>=2023.9",
+]
+
+[project.scripts]
+dyeenvnet-pretrain = "pretrain:main"
+dyeenvnet-train = "train:main"
+dyeenvnet-evaluate = "evaluate:main"
+
+[project.optional-dependencies]
+eval = [
+    "pandas>=2.1",
+    "scikit-learn>=1.3",
+]
+test = [
+    "pandas>=2.1",
+    "pytest>=7.4",
+    "scikit-learn>=1.3",
+]
+
+[tool.setuptools]
+py-modules = ["dyeenvnet", "pretrain", "train", "evaluate"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

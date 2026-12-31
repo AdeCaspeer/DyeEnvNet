@@ -1,0 +1,32 @@
+{
+  "gine_chembl29_seed101.pt": {
+    "seed": 101,
+    "mode": "unlabeled_chembl29_2d_selfsup",
+    "n_molecules": 19990,
+    "n_train": 18991,
+    "n_val": 999,
+    "val_desc_smoothl1": 0.05858,
+    "val_fp_bce": 0.1816,
+    "sha256": "a1f6a8e7af59ca9ea7606b3a1aa688869bf27afcdefe2a74888d050c9e00ad9a"
+  },
+  "gine_chembl29_seed202.pt": {
+    "seed": 202,
+    "mode": "unlabeled_chembl29_2d_selfsup",
+    "n_molecules": 19990,
+    "n_train": 18991,
+    "n_val": 999,
+    "val_desc_smoothl1": 0.05671,
+    "val_fp_bce": 0.17938,
+    "sha256": "c4225d43d9ccffa02d483ac9dea6b78486312cbe929792f5bdb036a811b6059a"
+  },
+  "gine_chembl29_seed303.pt": {
+    "seed": 303,
+    "mode": "unlabeled_chembl29_2d_selfsup",
+    "n_molecules": 19990,
+    "n_train": 18991,
+    "n_val": 999,
+    "val_desc_smoothl1": 0.05469,
+    "val_fp_bce": 0.17899,
+    "sha256": "df51d419b147dbe6b3b156b466bce772fb718dbf33189334c833f0dd764d6cf9"
+  }
+}

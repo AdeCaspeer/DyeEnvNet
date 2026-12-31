@@ -1,0 +1,12 @@
+bench,dataset,prop,file,N,n_test,folds,seq_frac,split_source,printed_r2,printed_mae,printed_rmse
+d4cabs,Deep4Chem,abs,deep4chem_absorption.txt,17295,3459,1,0.8,author commands,0.985,6.8,12.7
+d4cemi,Deep4Chem,emi,deep4chem_emission.txt,18142,3629,1,0.8,author commands,0.964,10.7,17.4
+d4cplqy,Deep4Chem,plqy,deep4chem_plqy.txt,13837,2768,1,0.8,author commands,0.78,0.087,0.148
+d4cfwhm,Deep4Chem,fwhm,deep4chem_fwhm.txt,7198,7198,10,0.0,author commands,0.77,8.38,13.15
+d4ccp,Deep4Chem (Chemprop),abs,chemsci.txt,16585,1659,1,0.9,project reconstruction,0.96,8.36,19.77
+bodipy,BODIPYs,abs,bodipy_absorption.txt,13287,13287,5,0.0,author commands,0.97,6.49,14.7
+jcimabs,JCIM_Abs,abs,jcim_total_abs.txt,26372,26369,10,0.0,project reconstruction,0.93,12.1,28.0
+cfabs,ChemFluor,abs,jcim_absorption.txt,4251,4251,10,0.0,author commands,0.965,9.35,18.7
+cfemi,ChemFluor,emi,jcim_emission.txt,4385,4385,10,0.0,author commands,0.94,13.04,22.35
+cfplqy,ChemFluor,plqy,jcim_plqy.txt,3090,3090,10,0.0,author commands,0.74,0.1,0.15
+smfluo,SMFluo1,abs,smf_absorption.txt,1181,237,1,0.8,author commands,0.99,9.67,16.87
