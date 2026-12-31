@@ -10,6 +10,7 @@ DyeEnvNet study.
 Download `SC-FH.zip` from He's Zenodo archive:
 
 - **Upstream Raw Benchmark DOI**: [10.5281/zenodo.22042307](https://doi.org/10.5281/zenodo.22042307)
+- **DyeEnvNet Reproduction Assets DOI**: [10.5281/zenodo.25826435](https://doi.org/10.5281/zenodo.25826435) — permanent Zenodo archive of the pretrained GINE checkpoints, deduplicated 19,990-molecule ChEMBL 29 pretraining corpus, 49-solvent five-constant table, and validation split indices (`DyeEnvNet_Reproduction_Assets_v1.1.zip`).
 
 Each raw tab-separated file under `SC-FH/data/raw/` is zero-indexed after
 removing empty lines:

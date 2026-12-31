@@ -63,6 +63,11 @@ Two evaluation configurations are supported:
     placeholder row indices in `JCIM_Abs`, and all 180 inner 10% validation row
     sets (`validation_rows.csv.gz`). See [data/README.md](data/README.md) for
     file formats and provenance.
+- **Permanent Zenodo archive**: The bundled pretrained GINE checkpoints,
+  deduplicated ChEMBL 29 SMILES corpus, 49-solvent five-constant table, and
+  validation split indices (`DyeEnvNet_Reproduction_Assets_v1.1.zip`) are also
+  permanently archived on Zenodo at
+  [https://doi.org/10.5281/zenodo.25826435](https://doi.org/10.5281/zenodo.25826435).
 
 ## Installation
 
