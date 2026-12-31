@@ -62,11 +62,13 @@ Two evaluation configurations are supported:
     sets (`validation_rows.csv.gz`).
   - `data/summary/`: benchmark summary scores, ablation contrasts, paired
     cross-solvent shift MAEs, and orthogonal MSE decompositions.
-- **Full row-level prediction archive**: All 210,996 outer-test prediction rows
-  (`outer_predictions.csv.gz`), the deduplicated 19,990-molecule ChEMBL 29
-  SMILES corpus, and the 11-sheet companion results workbook are archived in
-  the Zenodo supplementary data deposit. See [data/README.md](data/README.md)
-  for file schemas and provenance.
+- **Full row-level prediction archive (Zenodo)**: All 210,996 outer-test
+  prediction rows (`outer_predictions.csv.gz`), the deduplicated 19,990-molecule
+  ChEMBL 29 SMILES corpus (`chembl29_dedup_19990.smi`), and the 11-sheet
+  companion results workbook (`DyeEnvNet_results.xlsx`) are archived on Zenodo:
+  [https://doi.org/10.5281/zenodo.25825371](https://doi.org/10.5281/zenodo.25825371)
+  ([record 25825371](https://zenodo.org/records/25825371)). See
+  [data/README.md](data/README.md) for file schemas and provenance.
 
 ## Installation
 

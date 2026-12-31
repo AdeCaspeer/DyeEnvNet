@@ -8,7 +8,8 @@ regression benchmarks evaluated in the DyeEnvNet study.
 
 Download `SC-FH.zip` from He's Zenodo archive:
 
-- **DOI**: [10.5281/zenodo.22042307](https://doi.org/10.5281/zenodo.22042307)
+- **Upstream Raw Benchmark DOI**: [10.5281/zenodo.22042307](https://doi.org/10.5281/zenodo.22042307)
+- **DyeEnvNet Companion Supplementary Data DOI**: [10.5281/zenodo.25825371](https://doi.org/10.5281/zenodo.25825371) ([https://zenodo.org/records/25825371](https://zenodo.org/records/25825371)) — hosts `outer_predictions.csv.gz` (210,996 outer-test prediction rows), `chembl29_dedup_19990.smi`, and `DyeEnvNet_results.xlsx`.
 
 Each raw tab-separated file under `SC-FH/data/raw/` is zero-indexed after
 removing empty lines:
